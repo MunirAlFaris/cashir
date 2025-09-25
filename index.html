@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>سجل الصندوق - فواتير محفوظة محلياً</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#06b6d4; --accent-2:#7c3aed;
+    --success:#10b981; --danger:#ef4444; --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box;font-family:Inter, "Segoe UI", Tahoma, Geneva, Verdana, sans-serif}
+  body{margin:0;background:linear-gradient(180deg,#071025 0%, #071833 100%);color:#e6eef6;padding:12px;min-height:100vh}
+  .container{max-width:1100px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+  h1{margin:0;font-size:20px;line-height:1.3}
+  .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6);margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  input[type="number"], input[type="text"], select{
+    background:var(--glass);border:1px solid rgba(255,255,255,0.05);color:inherit;padding:12px;border-radius:8px;width:100%;font-size:16px;
+  }
+  .col{flex:1 1 150px;min-width:130px}
+  button{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:12px 16px;border-radius:10px;color:#021021;cursor:pointer;font-weight:600;font-size:14px;min-height:44px;touch-action:manipulation}
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .table-wrapper{overflow-x:auto;margin-top:12px;border-radius:8px;background:rgba(255,255,255,0.01)}
+  table{width:100%;border-collapse:collapse;min-width:600px}
+  th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:right;font-size:13px;word-wrap:break-word;vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .tag{display:inline-block;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,0.03);font-size:12px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .stat{flex:1 1 280px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+  .muted{color:var(--muted);font-size:13px}
+  .actions button{margin-left:6px}
+  .button-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .small{font-size:12px;color:var(--muted);line-height:1.4}
+  .right{direction:rtl}
+  footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px}
+  
+  /* Mobile-first responsive design */
+  @media (max-width: 480px) {
+    body{padding:8px}
+    .container{padding:0}
+    h1{font-size:18px}
+    .card{padding:12px;margin-bottom:12px}
+    header{flex-direction:column;align-items:flex-start;gap:12px}
+    .row{flex-direction:column;gap:8px}
+    .col{min-width:100%}
+    input[type="number"], input[type="text"], select{padding:14px;font-size:16px}
+    button{width:100%;padding:14px;font-size:16px;margin-bottom:8px}
+    .actions button{width:auto;margin:2px;padding:8px 12px;font-size:12px}
+    .table-wrapper{overflow-x:auto;-webkit-overflow-scrolling:touch}
+     table{font-size:11px;min-width:500px}
+     th,td{padding:6px 4px;min-width:70px;font-size:10px}
+    .stat{flex:1 1 100%;margin-bottom:8px}
+    .stats{gap:8px}
+    .small{font-size:11px}
+  }
+  
+  @media (max-width: 768px) {
+    body{padding:10px}
+    h1{font-size:19px}
+    .card{padding:14px}
+    header{flex-direction:column;align-items:flex-start;gap:14px}
+    .row{gap:10px}
+    .col{flex:1 1 100%;min-width:100%}
+    button{padding:12px 14px;font-size:15px}
+    .table-wrapper{overflow-x:auto;-webkit-overflow-scrolling:touch}
+     table{min-width:550px}
+     th,td{padding:7px 5px;font-size:12px}
+    .stat{flex:1 1 250px}
+  }
+  
+  @media (max-width: 1024px) {
+    .container{padding:0 10px}
+    .stat{flex:1 1 300px}
+  }
+</style>
+</head>
+<body class="right">
+<div class="container">
+  <header>
+    <div>
+      <h1>نظام تسجيل الفواتير - صندوق الكاشير</h1>
+      <div class="small">أدخل قيمة الفاتورة، المبلغ المستلم، والعملة. تُحفظ الفواتير محلياً في المتصفح.</div>
+    </div>
+    <div style="text-align:left">
+      <div class="small">مفتاح: كل عملية محفوظة محلياً — يمكن تعديل أسعار الصرف وستُطبّق على تحويلات العرض (لا تعدل قيم الفواتير الأصلية).</div>
+    </div>
+  </header>
+
+  <!-- إدخال فاتورة -->
+  <div class="card" aria-labelledby="form-title">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong id="form-title">إضافة فاتورة جديدة</strong>
+      <div class="small">المخزن: localStorage</div>
+    </div>
+
+    <div style="margin-top:12px" class="row">
+      <div class="col">
+        <label>قيمة الفاتورة (المطلوب)</label>
+        <input id="invoiceAmount" type="number" step="0.01" min="0" placeholder="مثال: 18" />
+      </div>
+
+      <div class="col">
+        <label>المبلغ المستلم</label>
+        <input id="receivedAmount" type="number" step="0.01" min="0" placeholder="مثال: 20" />
+      </div>
+
+      <div class="col">
+        <label>العملة</label>
+        <select id="currency">
+          <option value="TRY">ليرة تركية (TRY)</option>
+          <option value="USD">دولار أمريكي (USD)</option>
+          <option value="SYP">ليرة سورية (SYP)</option>
+        </select>
+      </div>
+
+      <div style="flex:0 0 160px;align-self:end">
+        <button id="addBtn">أضف الفاتورة</button>
+      </div>
+    </div>
+
+    <div style="margin-top:10px" class="small muted">
+      ملاحظة: إذا كان المبلغ المستلم أقل من قيمة الفاتورة سيتم تسجيل نقص (سالب) في حقل "مبالغ زائدة".
+    </div>
+  </div>
+
+  <!-- إعدادات أسعار الصرف -->
+  <div class="card">
+    <strong>أسعار الصرف (قابل للتعديل)</strong>
+    <div class="row" style="margin-top:10px;align-items:end">
+      <div class="col">
+        <label>1 USD = ? TRY</label>
+        <input id="rateUsdToTry" type="number" step="0.0001" min="0" />
+      </div>
+      <div class="col">
+        <label>1 TRY = ? SYP</label>
+        <input id="rateTryToSyp" type="number" step="0.0001" min="0" />
+      </div>
+      <div style="flex:0 0 160px">
+        <button id="saveRates">حفظ</button>
+        <button id="resetRates" class="ghost">استعادة افتراضية</button>
+      </div>
+    </div>
+    <div class="small muted" style="margin-top:8px">أسعار الصرف تُخزّن محلياً أيضاً. تحفظ التغييرات وتُستخدم لعرض التحويلات.</div>
+  </div>
+
+  <!-- قائمة الفواتير -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <strong>قائمة الفواتير</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="file" id="csvFileInput" accept=".csv" style="display:none" />
+        <button id="importCsv" class="ghost">استيراد CSV</button>
+        <button id="clearAll" class="ghost">حذف الكل</button>
+        <button id="exportCsv" class="ghost">تصدير CSV</button>
+      </div>
+    </div>
+
+    <div id="entriesWrap">
+      <div class="table-wrapper">
+        <table id="entriesTable" aria-live="polite">
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>قيمة الفاتورة</th>
+              <th>المستلم</th>
+              <th>عملة</th>
+              <th>مبالغ زائدة / نقص</th>
+              <th>تحويل إلى TRY</th>
+              <th>تحويل إلى SYP</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody">
+            <!-- تُملأ ديناميكياً -->
+          </tbody>
+        </table>
+      </div>
+      <div id="noEntries" class="small muted" style="margin-top:10px; display:none">لا يوجد فواتير مخزنة حتى الآن.</div>
+    </div>
+  </div>
+
+  <!-- إحصاءات -->
+  <div class="card">
+    <strong>الإحصاءات</strong>
+    <div class="stats" id="stats">
+      <!-- بطاقات إحصاء -->
+    </div>
+    <div class="small muted" style="margin-top:8px">الإحصاءات تظهر المجموعات التالية: مجموع قيم الفواتير (مطلوب)، مجموع المبالغ الزائدة (أو النقص)، والإجمالي المستلم. المعروض بجوار كل قيمة هو تحويلها إلى TRY و SYP بحسب سعر الصرف الحالي.</div>
+  </div>
+
+  <footer>تم الإنشاء لك — احفظ الصفحة كملف واستخدمها محلياً. البيانات محفوظة في المتصفح فقط.</footer>
+</div>
+
+<script>
+(() => {
+  // مفاتيح localStorage
+  const LS_ENTRIES = 'cashier_entries_v1';
+  const LS_RATES = 'cashier_rates_v1';
+
+  // DOM
+  const invoiceAmount = document.getElementById('invoiceAmount');
+  const receivedAmount = document.getElementById('receivedAmount');
+  const currency = document.getElementById('currency');
+  const addBtn = document.getElementById('addBtn');
+  const entriesBody = document.getElementById('entriesBody');
+  const noEntries = document.getElementById('noEntries');
+  const statsWrap = document.getElementById('stats');
+  const rateUsdToTry = document.getElementById('rateUsdToTry');
+  const rateTryToSyp = document.getElementById('rateTryToSyp');
+  const saveRatesBtn = document.getElementById('saveRates');
+  const resetRatesBtn = document.getElementById('resetRates');
+  const clearAllBtn = document.getElementById('clearAll');
+  const exportCsvBtn = document.getElementById('exportCsv');
+  const importCsvBtn = document.getElementById('importCsv');
+  const csvFileInput = document.getElementById('csvFileInput');
+
+  // افتراضيات
+  const defaultRates = { USD_TO_TRY: 41.5, TRY_TO_SYP: 280 };
+
+  // تحميل / حفظ
+  function loadRates(){
+    let raw = localStorage.getItem(LS_RATES);
+    if(!raw) return { ...defaultRates };
+    try{ const parsed = JSON.parse(raw); return {...defaultRates, ...parsed}; } catch(e){ return {...defaultRates}; }
+  }
+  function saveRates(r){ localStorage.setItem(LS_RATES, JSON.stringify(r)); }
+
+  function loadEntries(){
+    let raw = localStorage.getItem(LS_ENTRIES);
+    if(!raw) return [];
+    try { return JSON.parse(raw); } catch(e){ return [] }
+  }
+  function saveEntries(arr){ localStorage.setItem(LS_ENTRIES, JSON.stringify(arr)); }
+
+  // تحويلات
+  function convertToTry(amount, curr, rates){
+    // amount expressed in given currency -> return TRY
+    if(curr === 'TRY') return amount;
+    if(curr === 'USD') return amount * rates.USD_TO_TRY;
+    if(curr === 'SYP') {
+      // SYP -> TRY : 1 TRY = TRY_TO_SYP => 1 SYP = 1/TRY_TO_SYP TRY
+      return amount / rates.TRY_TO_SYP;
+    }
+    return amount;
+  }
+  function convertTryToSyp(tryAmount, rates){
+    return tryAmount * rates.TRY_TO_SYP;
+  }
+
+  // تنسيق
+  function fmt(n){ return Number(n).toLocaleString('en-US', {maximumFractionDigits:2, minimumFractionDigits: (Math.abs(n) % 1 === 0 ? 0 : 2) }); }
+
+  // عرض القائمة
+  function renderEntries(){
+    const entries = loadEntries();
+    entriesBody.innerHTML = '';
+    if(entries.length === 0){
+      noEntries.style.display = 'block';
+    } else {
+      noEntries.style.display = 'none';
+      const rates = loadRates();
+      entries.slice().reverse().forEach(entry => {
+        const tr = document.createElement('tr');
+
+        const date = new Date(entry.createdAt);
+        const dateStr = date.toLocaleString('ar-EG');
+
+        const diff = Number(entry.received) - Number(entry.invoice); // positive => overpaid, negative =>欠
+        const diffStr = (diff >= 0 ? '+' : '') + fmt(diff);
+
+        const tryInvoice = convertToTry(Number(entry.invoice), entry.currency, rates);
+        const tryReceived = convertToTry(Number(entry.received), entry.currency, rates);
+        const sypInvoice = convertTryToSyp(tryInvoice, rates);
+        const sypReceived = convertTryToSyp(tryReceived, rates);
+
+        tr.innerHTML = `
+          <td style="white-space:nowrap">${dateStr}</td>
+          <td>${fmt(entry.invoice)}</td>
+          <td>${fmt(entry.received)}</td>
+          <td><span class="tag">${entry.currency}</span></td>
+          <td>${diffStr} <div class="small muted">(${entry.currency})</div></td>
+          <td class="small muted">فاتورة:${fmt(tryInvoice)} / مستلم:${fmt(tryReceived)} TRY</td>
+          <td class="small muted">فاتورة:${fmt(sypInvoice)} / مستلم:${fmt(sypReceived)} SYP</td>
+          <td class="actions">
+            <button class="ghost" data-id="${entry.id}" data-action="edit">تعديل</button>
+            <button class="ghost" data-id="${entry.id}" data-action="delete">حذف</button>
+          </td>
+        `;
+        entriesBody.appendChild(tr);
+      });
+    }
+    renderStats();
+  }
+
+  // إحصاءات
+  function renderStats(){
+    const entries = loadEntries();
+    const rates = loadRates();
+
+    // مجموعات حسب العملة
+    const groups = { TRY: { invoice:0, over:0, received:0 }, USD:{invoice:0,over:0,received:0}, SYP:{invoice:0,over:0,received:0} };
+
+    entries.forEach(e => {
+      const inv = Number(e.invoice);
+      const rec = Number(e.received);
+      const diff = rec - inv;
+      groups[e.currency].invoice += inv;
+      groups[e.currency].over += diff;
+      groups[e.currency].received += rec;
+    });
+
+    // الكروت: لكل عملة + تحويل إلى TRY & SYP
+    statsWrap.innerHTML = '';
+    ['TRY','USD','SYP'].forEach(curr => {
+      const g = groups[curr];
+      const invoiceTry = convertToTry(g.invoice, curr, rates);
+      const overTry = convertToTry(g.over, curr, rates);
+      const receivedTry = convertToTry(g.received, curr, rates);
+      const invoiceSyp = convertTryToSyp(invoiceTry, rates);
+      const overSyp = convertTryToSyp(overTry, rates);
+      const receivedSyp = convertTryToSyp(receivedTry, rates);
+
+      const card = document.createElement('div');
+      card.className = 'stat';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>${curr}</strong></div>
+          <div class="small muted">عدد: ${entries.filter(x=>x.currency===curr).length}</div>
+        </div>
+        <div style="margin-top:8px">
+          <div class="small muted">مجموع الفواتير:</div>
+          <div><strong>${fmt(g.invoice)} ${curr}</strong></div>
+          <div class="small muted">≈ ${fmt(invoiceTry)} TRY — ${fmt(invoiceSyp)} SYP</div>
+        </div>
+        <div style="margin-top:8px">
+          <div class="small muted">مجموع مبالغ زائدة (موجب = مبالغ مُضافة للكاشير):</div>
+          <div><strong>${fmt(g.over)} ${curr}</strong></div>
+          <div class="small muted">≈ ${fmt(overTry)} TRY — ${fmt(overSyp)} SYP</div>
+        </div>
+        <div style="margin-top:8px">
+          <div class="small muted">الإجمالي المستلم:</div>
+          <div><strong>${fmt(g.received)} ${curr}</strong></div>
+          <div class="small muted">≈ ${fmt(receivedTry)} TRY — ${fmt(receivedSyp)} SYP</div>
+        </div>
+      `;
+      statsWrap.appendChild(card);
+    });
+
+    // كذلك كارت إجمالي عام (بـ TRY)
+    const totalInvoiceTry = ['TRY','USD','SYP'].reduce((sum,c)=> sum + convertToTry(groups[c].invoice, c, rates), 0);
+    const totalOverTry = ['TRY','USD','SYP'].reduce((sum,c)=> sum + convertToTry(groups[c].over, c, rates), 0);
+    const totalReceivedTry = ['TRY','USD','SYP'].reduce((sum,c)=> sum + convertToTry(groups[c].received, c, rates), 0);
+    const totalInvoiceSyp = convertTryToSyp(totalInvoiceTry, rates);
+    const totalOverSyp = convertTryToSyp(totalOverTry, rates);
+    const totalReceivedSyp = convertTryToSyp(totalReceivedTry, rates);
+
+    const overall = document.createElement('div');
+    overall.className = 'stat';
+    overall.innerHTML = `
+      <div><strong>الإجمالي العام (محسوب بــ TRY)</strong></div>
+      <div style="margin-top:8px" class="small muted">مجموع الفواتير: <strong>${fmt(totalInvoiceTry)} TRY</strong> — ≈ ${fmt(totalInvoiceSyp)} SYP</div>
+      <div style="margin-top:6px" class="small muted">مجموع مبالغ زائدة: <strong>${fmt(totalOverTry)} TRY</strong> — ≈ ${fmt(totalOverSyp)} SYP</div>
+      <div style="margin-top:6px" class="small muted">الإجمالي المستلم: <strong>${fmt(totalReceivedTry)} TRY</strong> — ≈ ${fmt(totalReceivedSyp)} SYP</div>
+    `;
+    statsWrap.appendChild(overall);
+  }
+
+  // إضافة فاتورة
+  addBtn.addEventListener('click', () => {
+    const inv = parseFloat(invoiceAmount.value);
+    const rec = parseFloat(receivedAmount.value);
+    const curr = currency.value;
+
+    if(Number.isNaN(inv) || Number.isNaN(rec)){
+      alert('الرجاء إدخال قيم رقمية لكل من قيمة الفاتورة والمبلغ المستلم.');
+      return;
+    }
+    if(inv < 0 || rec < 0){
+      alert('القيم يجب أن تكون موجبة أو صفر.');
+      return;
+    }
+
+    const entries = loadEntries();
+    const entry = {
+      id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
+      invoice: Number(inv).toFixed(2),
+      received: Number(rec).toFixed(2),
+      currency: curr,
+      createdAt: new Date().toISOString()
+    };
+    entries.push(entry);
+    saveEntries(entries);
+
+    // مسح الحقول وإعادة العرض
+    invoiceAmount.value = '';
+    receivedAmount.value = '';
+    invoiceAmount.focus();
+    renderEntries();
+  });
+
+  // التشغيل: زر الحفظ و استعادة افتراضية لأسعار الصرف
+  function initRatesUI(){
+    const r = loadRates();
+    rateUsdToTry.value = r.USD_TO_TRY;
+    rateTryToSyp.value = r.TRY_TO_SYP;
+  }
+  saveRatesBtn.addEventListener('click', () => {
+    const usd = parseFloat(rateUsdToTry.value);
+    const trysyp = parseFloat(rateTryToSyp.value);
+    if(Number.isNaN(usd) || usd <= 0 || Number.isNaN(trysyp) || trysyp <= 0){
+      alert('أدخل أسعار صرف صحيحة وموجبة.');
+      return;
+    }
+    saveRates({ USD_TO_TRY: usd, TRY_TO_SYP: trysyp });
+    renderEntries();
+    alert('تم حفظ أسعار الصرف.');
+  });
+  resetRatesBtn.addEventListener('click', () => {
+    if(!confirm('استعادة أسعار الصرف الافتراضية؟')) return;
+    saveRates(defaultRates);
+    initRatesUI();
+    renderEntries();
+  });
+
+  // تعديل أو حذف صف
+  entriesBody.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button');
+    if(!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    if(action === 'delete'){
+      if(!confirm('هل تأكدت من حذف هذه الفاتورة؟')) return;
+      const entries = loadEntries().filter(x => x.id !== id);
+      saveEntries(entries);
+      renderEntries();
+    } else if(action === 'edit'){
+      const entries = loadEntries();
+      const entry = entries.find(x => x.id === id);
+      if(!entry) return;
+      const newInv = prompt('قيمة الفاتورة:', entry.invoice);
+      if(newInv === null) return;
+      const newRec = prompt('المبلغ المستلم:', entry.received);
+      if(newRec === null) return;
+      const newCurr = prompt('العملة (TRY / USD / SYP):', entry.currency);
+      if(newCurr === null) return;
+      const nv = parseFloat(newInv), nr = parseFloat(newRec), nc = (newCurr||'').toUpperCase();
+      if(Number.isNaN(nv) || Number.isNaN(nr) || !['TRY','USD','SYP'].includes(nc)){
+        alert('مدخلات غير صحيحة. تأكد من القيم والعملة.');
+        return;
+      }
+      entry.invoice = nv.toFixed(2);
+      entry.received = nr.toFixed(2);
+      entry.currency = nc;
+      saveEntries(entries);
+      renderEntries();
+    }
+  });
+
+  // حذف الكل
+  clearAllBtn.addEventListener('click', () => {
+    if(!confirm('سوف يتم حذف كل الفواتير المخزنة محلياً. هل تريد المتابعة؟')) return;
+    localStorage.removeItem(LS_ENTRIES);
+    renderEntries();
+  });
+
+  // تصدير CSV
+  exportCsvBtn.addEventListener('click', () => {
+    const entries = loadEntries();
+    if(entries.length === 0){ alert('لا يوجد فواتير للتصدير.'); return; }
+    const rates = loadRates();
+    const rows = [];
+    // Arabic headers for better readability
+    rows.push(['المعرف','تاريخ الإنشاء','قيمة الفاتورة','المبلغ المستلم','العملة','الفرق','فاتورة_ليرة_تركية','مستلم_ليرة_تركية','فاتورة_ليرة_سورية','مستلم_ليرة_سورية']);
+    entries.forEach(e => {
+      const inv = Number(e.invoice);
+      const rec = Number(e.received);
+      const diff = rec - inv;
+      const invoiceTry = convertToTry(inv, e.currency, rates);
+      const receivedTry = convertToTry(rec, e.currency, rates);
+      const invoiceSyp = convertTryToSyp(invoiceTry, rates);
+      const receivedSyp = convertTryToSyp(receivedTry, rates);
+      rows.push([e.id, e.createdAt, inv.toFixed(2), rec.toFixed(2), e.currency, diff.toFixed(2), invoiceTry.toFixed(2), receivedTry.toFixed(2), invoiceSyp.toFixed(2), receivedSyp.toFixed(2)]);
+    });
+    const csvContent = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\\n');
+    const blob = new Blob([csvContent], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cashier_entries_' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // استيراد CSV
+  function parseCSV(text) {
+    const lines = text.split('\\n').filter(line => line.trim());
+    const result = [];
+    
+    for (let line of lines) {
+      const row = [];
+      let current = '';
+      let inQuotes = false;
+      
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        const nextChar = line[i + 1];
+        
+        if (char === '"' && inQuotes && nextChar === '"') {
+          current += '"';
+          i++; // skip next quote
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+          row.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      row.push(current.trim());
+      result.push(row);
+    }
+    return result;
+  }
+
+  function validateCSVEntry(row, lineNumber) {
+    // Expected format: [id, createdAt, invoice, received, currency, ...]
+    if (row.length < 5) {
+      throw new Error(`السطر ${lineNumber}: عدد الأعمدة غير كافي (يجب أن يكون 5 على الأقل)`);
+    }
+    
+    const [id, createdAt, invoice, received, currency] = row;
+    
+    if (!id || !id.trim()) {
+      throw new Error(`السطر ${lineNumber}: المعرف مطلوب`);
+    }
+    
+    const invoiceNum = parseFloat(invoice);
+    const receivedNum = parseFloat(received);
+    
+    if (isNaN(invoiceNum) || invoiceNum < 0) {
+      throw new Error(`السطر ${lineNumber}: قيمة الفاتورة يجب أن تكون رقم موجب`);
+    }
+    
+    if (isNaN(receivedNum) || receivedNum < 0) {
+      throw new Error(`السطر ${lineNumber}: المبلغ المستلم يجب أن تكون رقم موجب`);
+    }
+    
+    if (!['TRY', 'USD', 'SYP'].includes(currency.toUpperCase())) {
+      throw new Error(`السطر ${lineNumber}: العملة يجب أن تكون TRY أو USD أو SYP`);
+    }
+    
+    // Validate date format
+    const date = new Date(createdAt);
+    if (isNaN(date.getTime())) {
+      throw new Error(`السطر ${lineNumber}: تاريخ غير صحيح`);
+    }
+    
+    return {
+      id: id.trim(),
+      createdAt: date.toISOString(),
+      invoice: invoiceNum.toFixed(2),
+      received: receivedNum.toFixed(2),
+      currency: currency.toUpperCase()
+    };
+  }
+
+  importCsvBtn.addEventListener('click', () => {
+    csvFileInput.click();
+  });
+
+  csvFileInput.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      alert('يرجى اختيار ملف CSV صحيح');
+      return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target.result;
+        const rows = parseCSV(text);
+        
+        if (rows.length === 0) {
+          alert('الملف فارغ أو لا يحتوي على بيانات صحيحة');
+          return;
+        }
+        
+        // Skip header row if it exists (check if first row contains non-numeric invoice value)
+        let startIndex = 0;
+        if (rows.length > 0 && isNaN(parseFloat(rows[0][2]))) {
+          startIndex = 1;
+        }
+        
+        const newEntries = [];
+        const existingEntries = loadEntries();
+        const existingIds = new Set(existingEntries.map(e => e.id));
+        
+        for (let i = startIndex; i < rows.length; i++) {
+          try {
+            const entry = validateCSVEntry(rows[i], i + 1);
+            
+            // Check for duplicate IDs
+            if (existingIds.has(entry.id)) {
+              console.warn(`تم تجاهل السطر ${i + 1}: المعرف ${entry.id} موجود مسبقاً`);
+              continue;
+            }
+            
+            newEntries.push(entry);
+            existingIds.add(entry.id);
+          } catch (error) {
+            if (!confirm(`خطأ في ${error.message}\\n\\nهل تريد المتابعة مع باقي البيانات؟`)) {
+              return;
+            }
+          }
+        }
+        
+        if (newEntries.length === 0) {
+          alert('لم يتم استيراد أي فواتير جديدة');
+          return;
+        }
+        
+        // Merge with existing entries
+        const allEntries = [...existingEntries, ...newEntries];
+        saveEntries(allEntries);
+        renderEntries();
+        
+        alert(`تم استيراد ${newEntries.length} فاتورة بنجاح`);
+        
+      } catch (error) {
+        alert(`خطأ في قراءة الملف: ${error.message}`);
+      }
+      
+      // Reset file input
+      csvFileInput.value = '';
+    };
+    
+    reader.onerror = () => {
+      alert('خطأ في قراءة الملف');
+      csvFileInput.value = '';
+    };
+    
+    reader.readAsText(file, 'utf-8');
+  });
+
+  // init
+  (function init(){
+    // ensure rates exist
+    if(!localStorage.getItem(LS_RATES)){
+      saveRates(defaultRates);
+    }
+    initRatesUI();
+    renderEntries();
+  })();
+
+})();
+</script>
+</body>
+</html>
